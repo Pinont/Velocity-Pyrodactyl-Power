@@ -6,7 +6,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -25,9 +24,8 @@ public class ConfigManager {
     private boolean limboEnabled;
     private long serverCheckIntervalMs;
     private long maxWaitTimeMs;
-    private long autoStopDelayDefaultMs;
+    private long autoStopDelayMs;
     private boolean autoStopEnabled;
-    private final Map<String, ServerConfig> servers = new HashMap<>();
 
     public ConfigManager(File dataFolder) {
         this.configFile = new File(dataFolder, CONFIG_FILE_NAME);
@@ -49,20 +47,9 @@ public class ConfigManager {
                     this.limboEnabled = getBoolean(data, "limbo_enabled", true);
                     this.serverCheckIntervalMs = getLong(data, "server_check_interval_ms", 5000);
                     this.maxWaitTimeMs = getLong(data, "max_wait_time_ms", 300000);
-                    this.autoStopDelayDefaultMs = convertSecondsToMs(getLong(data, "auto_stop_delay_default", 300));
+                    this.autoStopDelayMs = getLong(data, "auto_stop_delay_ms", 300000);
                     this.autoStopEnabled = getBoolean(data, "auto_stop_enabled", true);
-                    
-                    // Load server configurations
-                    loadServers(data);
                 }
-            } catch (IOException e) {
-                System.err.println("Error reading configuration file: " + e.getMessage());
-                createDefaultConfig();
-            }
-        } else {
-            createDefaultConfig();
-        }
-    }
             } catch (IOException e) {
                 System.err.println("Error reading configuration file: " + e.getMessage());
                 createDefaultConfig();
@@ -73,42 +60,24 @@ public class ConfigManager {
     }
 
     /**
-     * Load server configurations from YAML
+     * Create a default configuration file in YAML format
      */
-    @SuppressWarnings("unchecked")
-    private void loadServers(Map<String, Object> data) {
-        Object serversObj = data.get("servers");
-        
-        if (serversObj instanceof Map) {
-            Map<String, Object> serversMap = (Map<String, Object>) serversObj;
-            
-            for (Map.Entry<String, Object> entry : serversMap.entrySet()) {
-                String serverName = entry.getKey();
-                Object serverData = entry.getValue();
-                
-                if (serverData instanceof Map) {
-                    Map<String, Object> serverConfig = (Map<String, Object>) serverData;
-                    String serverId = getString(serverConfig, "id", "");
-                    
-                    if (!serverId.isEmpty()) {
-                        long autoStopDelay = getLong(serverConfig, "auto_stop_delay", -1);
-                        
-                        // Convert seconds to milliseconds, unless it's -1 (disabled)
-                        if (autoStopDelay != -1) {
-                            autoStopDelay = convertSecondsToMs(autoStopDelay);
-                        }
-                        
-                        boolean whitelist = getBoolean(serverConfig, "whitelist_enabled", false);
-                        
-                        ServerConfig config = new ServerConfig(serverName, serverId, autoStopDelay, whitelist);
-                        servers.put(serverName, config);
-                    }
-                }
-            }
-        }
-    }
     private void createDefaultConfig() {
         configFile.getParentFile().mkdirs();
+        
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("# PyrodactylPower Configuration", null);
+        config.put("api_url", "https://your-pyrodactyl-instance.com");
+        config.put("api_key", "your-api-key-here");
+        config.put("", null); // Empty line
+        config.put("# LimboAPI Configuration", null);
+        config.put("limbo_enabled", true);
+        config.put("server_check_interval_ms", 5000);
+        config.put("max_wait_time_ms", 300000);
+        config.put("", null); // Empty line
+        config.put("# Auto-Stop Configuration", null);
+        config.put("auto_stop_delay_ms", 300000);
+        config.put("auto_stop_enabled", true);
 
         try (FileWriter writer = new FileWriter(configFile)) {
             // Write YAML header with comments
@@ -124,20 +93,9 @@ public class ConfigManager {
             writer.write("server_check_interval_ms: 5000\n");
             writer.write("max_wait_time_ms: 300000\n\n");
             
-            writer.write("# Auto-Stop Configuration\n");
-            writer.write("auto_stop_delay_default: 300\n");
-            writer.write("auto_stop_enabled: true\n\n");
-            
-            writer.write("# Server Configuration\n");
-            writer.write("servers:\n");
-            writer.write("  survival:\n");
-            writer.write("    id: \"12345678\"\n");
-            writer.write("    auto_stop_delay: 300\n");
-            writer.write("    whitelist_enabled: false\n");
-            writer.write("  creative:\n");
-            writer.write("    id: \"87654321\"\n");
-            writer.write("    auto_stop_delay: 600\n");
-            writer.write("    whitelist_enabled: false\n");
+            writer.write("# Auto-Stop Idle Servers\n");
+            writer.write("auto_stop_delay_ms: 300000\n");
+            writer.write("auto_stop_enabled: true\n");
             
             // Set loaded values
             this.apiUrl = "https://your-pyrodactyl-instance.com";
@@ -145,7 +103,7 @@ public class ConfigManager {
             this.limboEnabled = true;
             this.serverCheckIntervalMs = 5000;
             this.maxWaitTimeMs = 300000;
-            this.autoStopDelayDefaultMs = 300000;
+            this.autoStopDelayMs = 300000;
             this.autoStopEnabled = true;
             
             System.out.println("[PyrodactylPower] Created default configuration at: " + configFile.getAbsolutePath());
@@ -175,15 +133,7 @@ public class ConfigManager {
         return defaultValue;
     }
 
-    /**
-     * Convert seconds to milliseconds
-     */
-    private long convertSecondsToMs(long seconds) {
-        return seconds * 1000;
-    }
-
-    // ========== Getters ==========
-    
+    // Getters
     public String getApiUrl() {
         return apiUrl;
     }
@@ -204,75 +154,19 @@ public class ConfigManager {
         return maxWaitTimeMs;
     }
 
-    public long getAutoStopDelayDefaultMs() {
-        return autoStopDelayDefaultMs;
+    public long getAutoStopDelayMs() {
+        return autoStopDelayMs;
     }
 
     public boolean isAutoStopEnabled() {
         return autoStopEnabled;
     }
 
-    /**
-     * Get a server configuration by name
-     */
-    public ServerConfig getServer(String serverName) {
-        return servers.get(serverName);
-    }
-
-    /**
-     * Get all configured servers
-     */
-    public Map<String, ServerConfig> getServers() {
-        return new HashMap<>(servers);
-    }
-
-    /**
-     * Get a server configuration by Pyrodactyl server ID
-     */
-    public ServerConfig getServerById(String pyrodactylId) {
-        return servers.values().stream()
-                .filter(config -> config.getServerId().equals(pyrodactylId))
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * Get auto-stop delay for a specific server
-     * Returns server-specific delay or global default
-     */
-    public long getAutoStopDelayMs(String serverName) {
-        ServerConfig config = getServer(serverName);
-        if (config != null && !config.isAutoStopDisabled()) {
-            return config.getAutoStopDelayMs();
-        }
-        return autoStopDelayDefaultMs;
-    }
-
     public boolean isValid() {
         return apiUrl != null && !apiUrl.isEmpty() && !apiUrl.equals("https://your-pyrodactyl-instance.com") &&
                 apiKey != null && !apiKey.isEmpty() && !apiKey.equals("your-api-key-here");
     }
-
-    /**
-     * Print configuration summary to console
-     */
-    public void printSummary() {
-        System.out.println("[PyrodactylPower] Configuration loaded:");
-        System.out.println("[PyrodactylPower]   API URL: " + apiUrl);
-        System.out.println("[PyrodactylPower]   Limbo Enabled: " + limboEnabled);
-        System.out.println("[PyrodactylPower]   Auto-Stop Enabled: " + autoStopEnabled);
-        System.out.println("[PyrodactylPower]   Servers Configured: " + servers.size());
-        for (ServerConfig server : servers.values()) {
-            System.out.println("[PyrodactylPower]     - " + server.getName() + " (ID: " + server.getServerId() + ")");
-        }
-    }
 }
-
-
-
-
-
-
 
 
 

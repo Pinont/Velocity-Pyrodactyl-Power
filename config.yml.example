@@ -9,66 +9,32 @@ api_url: https://your-pyrodactyl-instance.com
 api_key: your-api-key-here
 
 # ======================================
-# Global LimboAPI Features
+# LimboAPI Features
 # ======================================
-# Enable/disable LimboAPI integration features globally
+# Enable/disable LimboAPI integration features
 limbo_enabled: true
 
 # How often to check if servers are online (in milliseconds)
 # Default: 5000 (5 seconds)
+# Lower values = more responsive but more API calls
+# Higher values = fewer API calls but slower responses
 server_check_interval_ms: 5000
 
 # Maximum time to wait in limbo before timing out (in milliseconds)
 # Default: 300000 (5 minutes)
+# This is how long players will wait in limbo for the server to start
 max_wait_time_ms: 300000
 
 # ======================================
-# Global Auto-Stop Configuration
+# Auto-Stop Configuration
 # ======================================
-# Default auto-stop delay for all servers (in seconds)
-# Can be overridden per-server
-auto_stop_delay_default: 300
+# Automatically stop idle servers to save resources
 
-# Enable/disable automatic server stopping globally
+# How long a server must be empty before auto-stopping (in milliseconds)
+# Default: 300000 (5 minutes)
+# - Increase for busy networks where servers frequently have players
+# - Decrease for networks where servers rarely have concurrent players
+auto_stop_delay_ms: 300000
+
+# Enable/disable automatic server stopping
 auto_stop_enabled: true
-
-# ======================================
-# Server Configuration
-# ======================================
-# Define your servers here with their Pyrodactyl IDs
-# Each server can have custom settings
-
-servers:
-  # Example Survival Server
-  survival:
-    id: "12345678"                 # Pyrodactyl server ID (required)
-    auto_stop_delay: 300           # Auto-stop delay in seconds (optional, uses default if not set)
-    whitelist_enabled: false       # Enable whitelist for this server (optional)
-
-  # Example Creative Server
-  creative:
-    id: "87654321"
-    auto_stop_delay: 600           # 10 minutes - keep creative server longer
-    whitelist_enabled: false
-
-  # Example Minigames Server with Whitelist
-  minigames:
-    id: "11223344"
-    auto_stop_delay: 180           # 3 minutes - stop quickly if no players
-    whitelist_enabled: true        # Enable whitelist (whitelist.yml will be used)
-
-  # Example Hub Server (never auto-stop)
-  hub:
-    id: "55667788"
-    auto_stop_delay: -1            # -1 means never auto-stop
-    whitelist_enabled: false
-
-# ======================================
-# Notes
-# ======================================
-# - Server IDs come from your Pyrodactyl panel URL
-# - Format: https://panel.com/admin/servers/[ID]
-# - auto_stop_delay: Use -1 to disable auto-stop for specific server
-# - whitelist_enabled: If true, whitelist.yml file will be used
-
-
