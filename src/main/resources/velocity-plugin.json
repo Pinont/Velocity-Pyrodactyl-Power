@@ -1,0 +1,8 @@
+{
+  "id": "pyrodactyl-power",
+  "name": "pyrodactyl-power",
+  "version": "${version}",
+  "description": "A Velocity plugin to control Pyrodactyl servers via API",
+  "authors": ["pinont"],
+  "main": "com.github.pinont.pyrodactylPower.PyrodactylPower"
+}
